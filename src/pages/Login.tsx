@@ -1,113 +1,288 @@
-﻿/* src/pages/Login.tsx - diperbarui */
+﻿// src/pages/Login.tsx
 import React, { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { useAppDispatch } from "../hooks";
-import { loginStart, loginSuccess, loginFailure } from "../features/auth/authSlice";
-import { authService } from "../services/authService";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../services/api";
+import { saveAuth } from "../utils/auth";
+import { LOGIN_TEXTS } from "../constants/login";
+import Button from "../components/ui/Button";
 
-type LoginPayload = { email: string; password: string };
-type LoginResponse = {
+/** Data shapes */
+type DataShape = {
   token?: string;
   accessToken?: string;
-  access_token?: string;
-  user?: Record<string, unknown>;
-  data?: { token?: string; user?: Record<string, unknown> };
+  user?: unknown;
+  message?: string;
 };
 
-function getErrorMessage(err: unknown): string {
-  if (err == null) return "Login failed";
-  if (typeof err === "string") return err;
-  if (typeof err === "object") {
-    if ("message" in err && typeof (err as any).message === "string") {
-      return (err as any).message;
-    }
-    const maybe = err as { response?: { data?: { message?: unknown } } };
-    if (
-      maybe.response &&
-      typeof maybe.response === "object" &&
-      maybe.response.data &&
-      typeof maybe.response.data === "object" &&
-      typeof maybe.response.data.message === "string"
-    ) {
-      return maybe.response.data.message;
-    }
-  }
-  return "Login failed";
+type WrappedResponse = {
+  success?: boolean;
+  data?: DataShape;
+  token?: string;
+  accessToken?: string;
+  user?: unknown;
+};
+
+/** Axios-like error */
+type AxiosLike = {
+  response?: { data?: unknown; statusText?: string };
+  message?: string;
+};
+
+/** Type guards */
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
 }
 
-export default function LoginPage(): JSX.Element {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const dispatch = useAppDispatch();
+function isWrappedResponse(v: unknown): v is WrappedResponse {
+  return (
+    isObject(v) &&
+    ("data" in v || "token" in v || "accessToken" in v || "user" in v)
+  );
+}
+
+function isAxiosLike(v: unknown): v is AxiosLike {
+  return (
+    isObject(v) &&
+    "response" in v &&
+    isObject((v as Record<string, unknown>).response)
+  );
+}
+
+/** friendly error extractor */
+function getErrorMessage(err: unknown): string {
+  if (isAxiosLike(err)) {
+    const resp = err.response!;
+    const d = resp.data;
+    if (isObject(d) && "message" in d && typeof d.message === "string")
+      return d.message;
+    if (typeof d === "string") return d;
+    if (typeof resp.statusText === "string") return resp.statusText;
+  }
+
+  if (err instanceof Error) return err.message;
+
+  if (
+    isObject(err) &&
+    "message" in err &&
+    typeof (err as Record<string, unknown>).message === "string"
+  ) {
+    return String((err as Record<string, unknown>).message);
+  }
+
+  if (typeof err === "string") return err;
+
+  try {
+    return JSON.stringify(err ?? "Login failed — check credentials");
+  } catch {
+    return "Login failed — check credentials";
+  }
+}
+
+/** normalize login response safely */
+function normalizeLoginResponse(res: unknown): {
+  token?: string;
+  user?: unknown;
+} {
+  if (isWrappedResponse(res)) {
+    if (isObject(res.data)) {
+      const data = res.data as DataShape;
+      let tokenFromData: string | undefined = undefined;
+      if (typeof data.token === "string") tokenFromData = data.token;
+      else if (typeof data.accessToken === "string")
+        tokenFromData = data.accessToken;
+      const userFromData: unknown | undefined =
+        "user" in data ? data.user : undefined;
+      return { token: tokenFromData, user: userFromData };
+    }
+
+    const r = res as Record<string, unknown>;
+    let tokenFromRoot: string | undefined = undefined;
+    if (typeof r.token === "string") tokenFromRoot = r.token;
+    else if (typeof r.accessToken === "string")
+      tokenFromRoot = r.accessToken as string | undefined;
+    const userFromRoot: unknown | undefined = "user" in r ? r.user : undefined;
+    return { token: tokenFromRoot, user: userFromRoot };
+  }
+
+  if (isObject(res)) {
+    const r = res as Record<string, unknown>;
+    let maybeToken: string | undefined = undefined;
+    if (typeof r.token === "string") maybeToken = r.token;
+    else if (typeof r.accessToken === "string") maybeToken = r.accessToken;
+    const maybeUser: unknown | undefined = "user" in r ? r.user : undefined;
+    return { token: maybeToken, user: maybeUser };
+  }
+
+  return { token: undefined, user: undefined };
+}
+
+/** Component */
+export default function Login(): React.ReactElement {
   const navigate = useNavigate();
 
-  // destructuring hasil useMutation -> editor lebih mudah mengerti properti seperti isLoading
-  const { mutate, isLoading, isError, error } = useMutation<LoginResponse, unknown, LoginPayload>({
-    mutationFn: (payload) => authService.login(payload),
-    onMutate: () => dispatch(loginStart()),
-    onSuccess: (data) => {
-      const token =
-        data?.token ?? data?.accessToken ?? data?.access_token ?? data?.data?.token;
-      const user = data?.user ?? data?.data?.user ?? null;
-      if (token) {
-        localStorage.setItem("token", token as string);
-        dispatch(loginSuccess({ token: token as string, user }));
-        navigate("/books");
-      } else {
-        dispatch(loginFailure("No token returned"));
-      }
-    },
-    onError: (err: unknown) => {
-      dispatch(loginFailure(getErrorMessage(err)));
-    },
-  });
+  const [email, setEmail] = useState<string>("bintang@email.com");
+  const [password, setPassword] = useState<string>("123456");
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const onSubmit = (e: React.FormEvent) => {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    mutate({ email, password });
-  };
+    setError(null);
+    setLoading(true);
+
+    try {
+      const response = await api.post<{ data?: DataShape }>("/auth/login", {
+        email,
+        password,
+      });
+      const normalized = normalizeLoginResponse(response.data ?? response);
+
+      if (!normalized.token) {
+        setError("Token missing in response");
+        setLoading(false);
+        return;
+      }
+
+      saveAuth(normalized.token, normalized.user ?? undefined);
+      navigate("/", { replace: true });
+    } catch (err: unknown) {
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50">
-      <div className="w-full max-w-md bg-white p-8 rounded-md shadow-card">
-        <h1 className="text-display-sm font-semibold mb-4 text-neutral-900">Sign in</h1>
-
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm text-neutral-700 mb-1">Email</label>
-            <input
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              required
-              className="w-full border border-neutral-200 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
+    <div className="login-outer">
+      <div className="login-frame">
+        <div className="login-card" role="region" aria-label="Login form">
+          <div className="login-logo" style={{ alignItems: "center" }}>
+            <img src="/images/logo.svg" alt="Booky logo" />
+            <div style={{ fontWeight: 700 }}>Booky</div>
           </div>
 
-          <div>
-            <label className="block text-sm text-neutral-700 mb-1">Password</label>
-            <input
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              required
-              className="w-full border border-neutral-200 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
+          <div style={{ marginTop: 4 }}>
+            <h1 className="login-title">{LOGIN_TEXTS.title}</h1>
+            <p className="login-subtitle">{LOGIN_TEXTS.subtitle}</p>
           </div>
 
-          {isError && (
-            <div className="text-sm text-red-600">{getErrorMessage(error)}</div>
-          )}
+          <form onSubmit={handleSubmit} noValidate>
+            <div style={{ marginBottom: 12 }}>
+              <label className="login-label" htmlFor="login-email">
+                Email
+              </label>
+              <input
+                id="login-email"
+                className="login-input"
+                type="email"
+                value={email}
+                onChange={(ev) => setEmail(ev.target.value)}
+                placeholder="you@example.com"
+                required
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-primary-500 text-white py-2 rounded-md disabled:opacity-60"
-          >
-            {isLoading ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
+            <div style={{ marginBottom: 12 }} className="password-wrapper">
+              <label className="login-label" htmlFor="login-password">
+                Password
+              </label>
+              <input
+                id="login-password"
+                className="login-input"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(ev) => setPassword(ev.target.value)}
+                placeholder="••••••••"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden
+                  >
+                    <path
+                      d="M3 3l18 18"
+                      stroke="#6b7280"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M10.58 10.58a2 2 0 112.83 2.83"
+                      stroke="#6b7280"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden
+                  >
+                    <path
+                      d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"
+                      stroke="#6b7280"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="3"
+                      stroke="#6b7280"
+                      strokeWidth="1.6"
+                    />
+                  </svg>
+                )}
+              </button>
+            </div>
+
+            {error && (
+              <div
+                className="login-error"
+                role="alert"
+                style={{ marginBottom: 8 }}
+              >
+                {error}
+              </div>
+            )}
+
+            <div style={{ marginTop: 4 }}>
+              <Button
+                type="submit"
+                variant="primary"
+                loading={loading}
+                className="login-button"
+              >
+                {loading ? "Signing in..." : LOGIN_TEXTS.button}
+              </Button>
+            </div>
+          </form>
+
+          <p className="login-footer" style={{ marginTop: 12 }}>
+            Don't have an account?{" "}
+            <Link
+              to="/register"
+              style={{ color: "var(--primary-500)", fontWeight: 600 }}
+            >
+              Register
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

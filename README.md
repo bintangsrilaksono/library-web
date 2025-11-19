@@ -1,73 +1,79 @@
-# React + TypeScript + Vite
+Booky — Digital Library Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern digital library web application built using React + TypeScript + Vite, following the full UI specification from Figma, and consuming the backend API provided by the BE-Library service.
 
-Currently, two official plugins are available:
+🚀 Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Frontend: React, TypeScript, Vite
 
-## React Compiler
+Styling: CSS Modules + Figma-consistent styles
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Routing: React Router v6
 
-## Expanding the ESLint configuration
+State: React Hooks
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+API Client: Axios
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Authentication: Token-based (Bearer Token)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Deployment: Vercel
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+🔑 Main Features Implemented
+✔ Authentication
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Login
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Register
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Save token & user to localStorage
+
+Auto-attach token to all API requests
+
+✔ Books
+
+List all books
+
+View book detail
+
+Category filter
+
+Search books
+
+Responsive layout
+
+UI 100% matched with Figma
+
+✔ Borrow Book
+
+Borrow a book via endpoint:
+
+POST /api/loans
+
+Validation: must be logged in
+
+Error handling based on server rules
+
+Loading state & button state integrated
+
+✔ Protected Routes
+
+Routes accessible only when token exists
+
+Auto redirect to login when unauthorized
+
+⚠ Limitations (Due to Backend API)
+❌ “Add to Cart” feature cannot be implemented
+
+The backend API does not provide any endpoint for cart functionality.
+The expected endpoint:
+
+POST /api/cart/items
+Project Structure
+src/
+├── components/
+├── pages/
+├── routes/
+├── services/api.ts
+├── utils/auth.ts
+├── types/api.ts
+└── main.tsx

@@ -1,8 +1,12 @@
 ﻿/* src/index.css - design tokens from Figma/Foundations doc */
 
 /* === 1) Design tokens (CSS variables) === */
-:root{
-  --font-sans: "Quicksand", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+:root {
+  --site-max-width: 1200px;
+
+  --font-sans:
+    "Quicksand", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto;
 
   --type-display-3xl: 3.75rem;
   --type-display-2xl: 3rem;
@@ -18,9 +22,9 @@
   --type-sm: 0.875rem;
   --type-xs: 0.75rem;
 
-  --neutral-900: #181D27;
-  --white: #FFFFFF;
-  --primary-500: #1C65DA;
+  --neutral-900: #181d27;
+  --white: #ffffff;
+  --primary-500: #1c65da;
 
   --radius-md: 8px;
   --space-4: 1rem;
@@ -33,7 +37,11 @@
 
 /* === 3) Base layer overrides === */
 @layer base {
-  html, body, #root { height: 100%; }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
   body {
     font-family: var(--font-sans);
     font-size: var(--type-md);
@@ -43,17 +51,50 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1 { font-size: var(--type-display-2xl); line-height: 3.75rem; font-weight: 700; }
-  p  { font-size: var(--type-md); line-height: 1.875rem; }
+  h1 {
+    font-size: var(--type-display-2xl);
+    line-height: 3.75rem;
+    font-weight: 700;
+  }
+  p {
+    font-size: var(--type-md);
+    line-height: 1.875rem;
+  }
 }
 
 /* === 4) Components: gunakan CSS biasa (JANGAN pakai @apply untuk util classes yang menyebabkan error) === */
 @layer components {
-  .rounded-md-custom { border-radius: var(--radius-md); }
+  .site-container {
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    max-width: var(--site-max-width);
+    width: 100%;
+  }
+
+  .site-container--narrow {
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    max-width: 960px;
+    width: 100%;
+  }
+
+  .site-center {
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .rounded-md-custom {
+    border-radius: var(--radius-md);
+  }
 
   .card {
     background-color: var(--white);
-    box-shadow: 0 6px 18px rgba(10,10,15,0.06);
+    box-shadow: 0 6px 18px rgba(10, 10, 15, 0.06);
     border-radius: var(--radius-md);
     padding: 1rem; /* mapping ke token spacing */
   }
@@ -71,9 +112,175 @@
     border: none;
     cursor: pointer;
   }
+
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    background: white;
+    color: var(--neutral-900);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  /* shadow kecil untuk header (jika ingin lebih kontras) */
+  .header-soft-shadow {
+    box-shadow: 0 1px 0 rgba(16, 24, 40, 0.04);
+  }
 }
 
 /* === 5) Utilities (kosong atau tambahkan kecil jika perlu) === */
 @layer utilities {
   /* custom helper jika dibutuhkan */
+}
+
+/* ===== LOGIN SPECIFIC STYLES (from Figma tokens) ===== */
+
+/* outer frame to mimic Figma white canvas centered inside page */
+.login-outer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: white; /* page bg already white */
+}
+
+/* white big panel (the large white area visible in Figma example) */
+.login-frame {
+  background: white;
+  max-width: 960px; /* large white canvas width - adjust if needed */
+  width: 100%;
+  padding: 120px 0; /* vertical padding so inner card sits centered inside the white canvas */
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center; /* inner card centered horizontally */
+}
+
+/* the small card (400px width) which matches Figma frame */
+.login-card {
+  width: 400px; /* EXACT width from Figma */
+  box-sizing: border-box;
+  padding: 20px; /* inner padding: equals gap 20px in figma */
+  display: flex;
+  flex-direction: column;
+  gap: 20px; /* main vertical gap between items = 20px */
+  background: transparent; /* card sits inside white frame, keep transparent background */
+}
+
+/* Logo, title, subtitle spacing adjustments */
+.login-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.login-logo img {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+/* Title */
+.login-title {
+  font-size: var(--type-display-sm); /* near 1.75rem - adjust if needed */
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--neutral-900);
+  margin: 0;
+}
+
+/* Subtitle */
+.login-subtitle {
+  font-size: var(--type-sm);
+  color: #6b7280; /* neutral 500-ish */
+  margin: 0;
+}
+
+/* Labels */
+.login-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--neutral-900);
+  margin-bottom: 8px;
+}
+
+/* Input - matches Figma: height 48px, radius 8px, horizontal padding 16px */
+.login-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #d5d7da;
+  background: #fff;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.login-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(28, 101, 218, 0.08);
+  border-color: var(--primary-500);
+}
+
+/* posisi eye icon di input */
+.password-wrapper {
+  position: relative;
+}
+.password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Error */
+.login-error {
+  color: #d9206e; /* accent red */
+  font-size: 13px;
+}
+
+/* tombol pill biru */
+.login-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  height: 48px !important;
+  border-radius: 9999px !important;
+  background: var(--primary-500) !important;
+  color: var(--white) !important;
+  font-weight: 600 !important;
+  border: none !important;
+  cursor: pointer !important;
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Link register small text */
+.login-footer {
+  text-align: center;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+/* small responsive tweak */
+@media (max-width: 640px) {
+  .login-card {
+    width: calc(100% - 48px);
+    padding: 18px;
+  }
+  .login-frame {
+    padding: 80px 0;
+  }
 }

@@ -1,28 +1,66 @@
-﻿import React from "react";
-import { Routes, Route, Link } from "react-router-dom";
+﻿// src/App.tsx
+import React from "react";
+import { Routes, Route } from "react-router-dom";
+import Layout from "./components/AppLayout";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ProtectedRoute from "./routes/ProtectedRoute";
+import Books from "./pages/Books";
+import AuthLayout from "./components/AuthLayout";
+import BookDetail from "./pages/BookDetail";
+import Cart from "./pages/Cart";
 
-function BooksPage(){
-  return (
-    <div className="p-6">
-      <div className="max-w-4xl mx-auto">
-        <header className="flex items-center justify-between mb-6">
-          <h2 className="text-display-sm font-semibold">Books</h2>
-          <Link to="/login" className="text-sm text-primary-500">Logout</Link>
-        </header>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="card">Book card placeholder</div>
-          <div className="card">Book card placeholder</div>
-          <div className="card">Book card placeholder</div>
-        </div>
-      </div>
-    </div>
-  );
-}
+export default function App(): React.ReactElement {
+  const h = React.createElement;
 
-export default function App(){
-  return (
-    <Routes>
-      <Route path="/books" element={<BooksPage />} />
-    </Routes>
+  return h(
+    Routes,
+    null,
+    // Routes yang menggunakan AuthLayout (TANPA Header)
+    h(
+      Route,
+      {
+        element: h(AuthLayout, null),
+      },
+      // children routes for auth layout
+      h(Route, { path: "login", element: h(Login, null) }),
+      h(Route, { path: "register", element: h(Register, null) })
+    ),
+
+    // Semua route lain yang pakai Layout utama (Header, Hero, Footer)
+    h(
+      Route,
+      {
+        element: h(Layout, null),
+      },
+      // index -> Home
+      h(Route, { index: true, element: h(Home, null) }),
+
+      h(Route, { path: "books/:id", element: h(BookDetail, null) }),
+
+      // user-protected routes (dibungkus ProtectedRoute)
+      h(
+        Route,
+        {
+          element: h(ProtectedRoute, null),
+        },
+        h(Route, { path: "books", element: h(Books, null) }),
+        h(Route, { path: "profile", element: h("div", null, "Profile page") })
+      ),
+
+      h(Route, { path: "cart", element: h(Cart, null) }),
+
+      h(
+        Route,
+        {
+          element: h(ProtectedRoute, { requireRole: "ADMIN" }),
+        },
+        h(Route, {
+          path: "admin/users",
+          element: h("div", null, "Admin Users"),
+        })
+      )
+    )
   );
 }
